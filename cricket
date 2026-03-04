@@ -1,1 +1,312 @@
+// =============================================
+// DIGITAL T20 - INDIA vs NEW ZEALAND - REAL CRICKET RULES 2026
+// SP - TAMILDA Ultimate Edition 🔥
+// FIXED: Perfect Strike Rotation using runsThisBall % 2 === 1
+// =============================================
+const readline = require('readline');
+const fs = require('fs');
+const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
 
+// ANSI Colors
+const c = {
+  reset: "\x1b[0m", bright: "\x1b[1m",
+  red: "\x1b[31m", green: "\x1b[32m", yellow: "\x1b[33m",
+  blue: "\x1b[34m", magenta: "\x1b[35m", cyan: "\x1b[36m"
+};
+const color = (text, col = 'white') => c[col] + text + c.reset;
+
+// =============================================
+// DATA - Players
+// =============================================
+const indiaBatsmen = [
+  { name: "Rohit Sharma (c)", runs: 0, balls: 0, out: false, rating: 9 },
+  { name: "Yashasvi Jaiswal", runs: 0, balls: 0, out: false, rating: 8 },
+  { name: "Virat Kohli", runs: 0, balls: 0, out: false, rating: 10 },
+  { name: "Suryakumar Yadav", runs: 0, balls: 0, out: false, rating: 9 },
+  { name: "Rishabh Pant (wk)", runs: 0, balls: 0, out: false, rating: 8 },
+  { name: "Hardik Pandya", runs: 0, balls: 0, out: false, rating: 7 },
+  { name: "Shivam Dube", runs: 0, balls: 0, out: false, rating: 7 },
+  { name: "Ravindra Jadeja", runs: 0, balls: 0, out: false, rating: 8 },
+  { name: "Axar Patel", runs: 0, balls: 0, out: false, rating: 6 },
+  { name: "Arshdeep Singh", runs: 0, balls: 0, out: false, rating: 5 },
+  { name: "Varun Chakravarthy", runs: 0, balls: 0, out: false, rating: 4 }
+];
+
+const nzBatsmen = [
+  { name: "Devon Conway", runs: 0, balls: 0, out: false, rating: 8 },
+  { name: "Will Young", runs: 0, balls: 0, out: false, rating: 7 },
+  { name: "Kane Williamson (c)", runs: 0, balls: 0, out: false, rating: 9 },
+  { name: "Daryl Mitchell", runs: 0, balls: 0, out: false, rating: 8 },
+  { name: "Glenn Phillips", runs: 0, balls: 0, out: false, rating: 8 },
+  { name: "Mark Chapman", runs: 0, balls: 0, out: false, rating: 7 },
+  { name: "Michael Bracewell", runs: 0, balls: 0, out: false, rating: 6 },
+  { name: "Tim Southee", runs: 0, balls: 0, out: false, rating: 5 },
+  { name: "Matt Henry", runs: 0, balls: 0, out: false, rating: 4 },
+  { name: "Lockie Ferguson", runs: 0, balls: 0, out: false, rating: 4 },
+  { name: "Ish Sodhi", runs: 0, balls: 0, out: false, rating: 3 }
+];
+
+const nzBowlers = [
+  { name: "Matt Henry", type: "RFM", overs: 0, runs: 0, wickets: 0, balls: 0, rating: 8 },
+  { name: "Lockie Ferguson", type: "RF", overs: 0, runs: 0, wickets: 0, balls: 0, rating: 9 },
+  { name: "Kyle Jamieson", type: "RFM", overs: 0, runs: 0, wickets: 0, balls: 0, rating: 8 },
+  { name: "Jacob Duffy", type: "RFM", overs: 0, runs: 0, wickets: 0, balls: 0, rating: 7 },
+  { name: "Ish Sodhi", type: "LB", overs: 0, runs: 0, wickets: 0, balls: 0, rating: 8 },
+  { name: "Mitchell Santner", type: "SLO", overs: 0, runs: 0, wickets: 0, balls: 0, rating: 7 }
+];
+
+const indiaBowlers = [
+  { name: "Jasprit Bumrah", type: "RFM", overs: 0, runs: 0, wickets: 0, balls: 0, rating: 10 },
+  { name: "Mohammed Shami", type: "RFM", overs: 0, runs: 0, wickets: 0, balls: 0, rating: 9 },
+  { name: "Hardik Pandya", type: "RFM", overs: 0, runs: 0, wickets: 0, balls: 0, rating: 8 },
+  { name: "Ravindra Jadeja", type: "SLA", overs: 0, runs: 0, wickets: 0, balls: 0, rating: 8 },
+  { name: "Axar Patel", type: "SLA", overs: 0, runs: 0, wickets: 0, balls: 0, rating: 7 },
+  { name: "Varun Chakravarthy", type: "LB", overs: 0, runs: 0, wickets: 0, balls: 0, rating: 9 }
+];
+
+// Game State
+let indiaTotal = 0, nzTotal = 0, target = 0;
+let currentTotal = 0, currentExtras = 0, currentWickets = 0;
+let oversCompleted = 0;
+let legalBallsInOver = 0;
+let strikerIndex = 0;
+let nonStrikerIndex = 1;
+let currentBowlerIndex = -1;
+let previousBowlerIndex = -1;
+let isIndiaBatting = true;
+let currentBatsmen = indiaBatsmen;
+let currentBowlers = nzBowlers;
+
+const commentary = [
+  "🔥 Machan what a shot da!", "👑 King Kohli style!", "💥 Helicopter Surya!", "🚀 Rohit rocket!",
+  "🇮🇳 India on fire!", "🎉 Crowd mad machi!", "🦸‍♂️ Superb da!", "😱 Unbelievable!",
+  "🏏 Pure class!", "💪 Power play!", "🌟 Star da!", "Tamil Nadu six da! 🔥"
+];
+
+// =============================================
+// HELPERS
+// =============================================
+function printHeader() {
+  console.log(color("\n=====================================", 'cyan'));
+  
+
+console.log(color(` ${isIndiaBatting ? 'INDIA BATTING' : 'NZ CHASING'} - REAL T20 RULES `, 'green'));
+  console.log(color("=====================================\n", 'cyan'));
+}
+
+function rotateStrikeOnOddRuns(runsThisBall) {
+  if (runsThisBall % 2 === 1) {
+    [strikerIndex, nonStrikerIndex] = [nonStrikerIndex, strikerIndex];
+    console.log(color("→ Strike rotated (odd runs)", 'cyan'));
+  }
+}
+
+function endOfOver() {
+  oversCompleted++;
+  legalBallsInOver = 0;
+  [strikerIndex, nonStrikerIndex] = [nonStrikerIndex, strikerIndex];
+  console.log(color(`\nEnd of over ${oversCompleted} → Strike rotated`, 'yellow'));
+  previousBowlerIndex = currentBowlerIndex;
+}
+
+function checkMilestones(batsman) {
+  if (batsman.runs === 50) console.log(color(`🎉 ${batsman.name} - FIFTY! 🥳`, 'yellow'));
+  if (batsman.runs === 100) console.log(color(`🔥 CENTURY for ${batsman.name}! 🏆`, 'magenta'));
+  if (currentTotal === 100) console.log(color("💯 TEAM 100 UP!", 'cyan'));
+  if (currentTotal === 150) console.log(color("🔥 TEAM 150!", 'yellow'));
+  if (currentTotal === 200) console.log(color("🚀 TEAM 200!", 'green'));
+}
+
+function getRandomCommentary(runs) {
+  let msg = commentary[Math.floor(Math.random() * commentary.length)];
+  if (runs === 6) return "SIXER DA MACHI! 💥 " + msg;
+  if (runs === 4) return "BOUNDARY! 🔥 " + msg;
+  return msg;
+}
+
+function ask(prompt) {
+  return new Promise(resolve => rl.question(color(prompt, 'yellow'), resolve));
+}
+
+function parseInput(input) {
+  input = input.trim().toLowerCase();
+  if (['help','h'].includes(input)) return { special: 'help' };
+  if (['end','finish'].includes(input)) return { special: 'end' };
+  if (['total','score'].includes(input)) return { special: 'score' };
+  if (['save'].includes(input)) return { special: 'save' };
+  if (['load'].includes(input)) return { special: 'load' };
+
+  let isWide = input.includes('wide') || input === 'w';
+  let isNoBall = input.includes('noball') || input === 'n';
+  let isOut = input.includes('out') || input.includes('caught') || input.includes('bowled') || input.includes('lbw');
+
+  let meters = 0;
+  if (!isWide && !isNoBall && !isOut) {
+    if (['six','6','600'].some(k => input.includes(k))) meters = 650;
+    else if (['four','4','400'].some(k => input.includes(k))) meters = 450;
+    else if (['two','2','200'].some(k => input.includes(k))) meters = 250;
+    else if (['one','1','100'].some(k => input.includes(k))) meters = 150;
+    else if (['dot','0'].some(k => input.includes(k))) meters = 50;
+    else meters = parseFloat(input.replace(/[^0-9.]/g,'')) || 0;
+  }
+  return { meters, isWide, isNoBall, isOut };
+}
+
+function canBowl(bowlerIdx) {
+  const b = currentBowlers[bowlerIdx];
+  return b.overs < 4 && bowlerIdx !== previousBowlerIndex;
+}
+
+async function chooseBowler() {
+  console.log(color(`\nOver ${oversCompleted + 1} - Choose bowler (max 4 overs):`, 'blue'));
+  currentBowlers.forEach((b, i) => {
+    console.log(color(`${i+1}. ${b.name} (${b.overs} overs)`, b.overs >= 4 ? 'red' : 'white'));
+  });
+  let choice = await ask("Enter number or name: ");
+  let idx = currentBowlers.findIndex((b,i) => 
+    b.name.toLowerCase().includes(choice.toLowerCase()) || parseInt(choice) === i+1
+  );
+  if (idx === -1 || !canBowl(idx)) idx = 0;
+  currentBowlerIndex = idx;
+}
+
+// =============================================
+// CORE BOWL BALL
+// =============================================
+async function bowlBall() {
+  if (legalBallsInOver === 0 && oversCompleted < 20) await chooseBowler();
+
+  const striker = currentBatsmen[strikerIndex];
+  const bowler = currentBowlers[currentBowlerIndex];
+
+  console.log(color(`\nOver ${oversCompleted}.${legalBallsInOver + 1} | ${bowler.name} (${bowler.type})`, 'cyan'));
+  console.log(color(`Striker: ${striker.name} ★   Non-striker: ${currentBatsmen[nonStrikerIndex].name}`, 'yellow'));
+  console.log(color(`Score: ${currentTotal}/${currentWickets}  Extras: ${currentExtras}  Overs: ${oversCompleted}.${legalBallsInOver}`, 'green'));
+
+  const input = await ask("🎾 Enter: distance(m) / six/four/two/one/dot / out / w/n / total/save/end : ");
+  const p = parseInput(input);
+
+  if (p.special === 'end') return true;
+  if (p.special === 'score') {
+    console.log(color(`\nINDIA ${indiaTotal}   NZ ${nzTotal}   Target ${target}`, 'blue'));
+    return false;
+  }
+  if (p.special === 'save') { saveMatch(); return false; }
+  if (p.special === 'load') { loadMatch(); return false; }
+  if (p.special === 'help') return false;
+
+  let runsThisBall = 0;
+  let message = "";
+  let isExtra = false;
+
+  if (p.isWide || p.isNoBall) {
+    isExtra = true;
+    currentTotal += 1;
+    currentExtras += 1;
+    message = color(p.isWide ? "Wide! +1 (re-bowl)" : "No ball! +1 (re-bowl)", 'red');
+    bowler.runs += 1;
+  } else if (p.isOut) {
+    currentWickets++;
+    striker.out = true;
+    let wt = await ask(color("Wicket type (bowled/caught/lbw/runout/stumped): ", 'magenta'));
+    message = color(`OUT! ${striker.name} ${wt.toUpperCase()}`, 'red');
+    bowler.wickets++;
+    if (nonStrikerIndex < currentBatsmen.length) {
+      strikerIndex = nonStrikerIndex;
+      nonStrikerIndex++;
+    }
+  } else {
+    legalBallsInOver++;
+    const adjustedMeters = (striker.rating < 6 && p.meters >= 400) ? 350 : p.meters;
+
+    if (adjustedMeters >= 600) runsThisBall = 6;
+    else if (adjustedMeters >= 400) runsThisBall = 4;
+    else if (adjustedMeters >= 200) runsThisBall = 2;
+    else if (adjustedMeters >= 100) runsThisBall = 1;
+    else runsThisBall = 0;
+
+    message = color(runsThisBall === 6 ? "600m+ → SIX! 💥" :
+                   runsThisBall === 4 ? `${p.meters}m → FOUR! 🔥` :
+                   runsThisBall === 2 ? `${p.meters}m → 2 Runs` :
+                   runsThisBall === 1 ? `${p.meters}m → 1 Run` :
+                   `${p.meters || '<100'}m → DOT - OUT OF METER`, 
+                   runsThisBall >= 4 ? 'green' : 'red');
+
+    currentTotal += runsThisBall;
+    striker.runs += runsThisBall;
+    striker.balls++;
+    bowler.runs += runsThisBall;
+    bowler.balls++;
+
+    console.log(color(getRandomCommentary(runsThisBall), 'cyan'));
+    checkMilestones(striker);
+    rotateStrikeOnOddRuns(runsThisBall);
+  }
+
+  if (!isExtra && legalBallsInOver > 0) {
+    bowler.overs = Math.floor(bowler.balls / 6);
+  }
+
+  console.log(message);
+  console.log(color(`→ Score: ${currentTotal}/${currentWickets}`, 'bright'));
+
+  if (legalBallsInOver === 6) endOfOver();
+
+  if (currentWickets >= 10 || oversCompleted >= 20) return true;
+  if (!isIndiaBatting && currentTotal >= target) {
+    console.log(color("\n🎉 NEW ZEALAND WIN THE MATCH! 🏆", 'green'));
+    return true;
+  }
+  return false;
+}
+
+function saveMatch() {
+  const data = { indiaTotal, nzTotal, target, isIndiaBatting, currentTotal, currentWickets, oversCompleted };
+  fs.writeFileSync('digital_t20_real_save.json', JSON.stringify(data, null, 2));
+  console.log(color("💾 Saved!", 'green'));
+}
+
+function loadMatch() {
+  if (!fs.existsSync('digital_t20_real_save.json')) return console.log(color("No save file!", 'red'));
+  const data = JSON.parse(fs.readFileSync('digital_t20_real_save.json'));
+  Object.assign(global, data);
+  console.log(color("✅ Loaded!", 'green'));
+}
+
+// =============================================
+// FULL MATCH
+// =============================================
+async function playInnings() {
+  printHeader();
+  let end = false;
+  while (!end) end = await bowlBall();
+}
+
+async function main() {
+  console.log(color("India innings starts... 🏏", 'green'));
+  await playInnings();
+  indiaTotal = currentTotal;
+  target = indiaTotal + 1;
+
+  console.log(color(`\nTARGET: ${target} in 20 overs!`, 'yellow'));
+  isIndiaBatting = false;
+  currentBatsmen = nzBatsmen;
+  currentBowlers = indiaBowlers;
+  currentTotal = 0; currentExtras = 0; currentWickets = 0;
+  oversCompleted = 0; legalBallsInOver = 0;
+  strikerIndex = 0; nonStrikerIndex = 1;
+  previousBowlerIndex = -1;
+
+  console.log(color("New Zealand innings starts... 🏏", 'green'));
+  await playInnings();
+  nzTotal = currentTotal;
+
+  console.log(color("\n=====================================", 'cyan'));
+  console.log(color("          MATCH COMPLETE!           ", 'green'));
+  console.log(color(`INDIA ${indiaTotal} - NZ ${nzTotal}`, 'yellow'));
+  console.log(color(nzTotal >= target ? "🏆 NEW ZEALAND WIN!" : "🏆 INDIA WIN THE MATCH!", 'green'));
+  console.log(color("=====================================", 'cyan'));
+  rl.close();
+}
+
+main().catch(err => { console.log(color("Error: " + err.message, 'red')); rl.close(); });
